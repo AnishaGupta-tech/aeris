@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>AERIS | Camera Network Control – Visual Intelligence Hub</title>
+  <!-- Leaflet for camera map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: #0a0c12;
+      color: #e8edf2;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    .navbar {
+      background: rgba(15, 20, 30, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(111, 207, 151, 0.25);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #6fcf97;
+    }
+
+    .logo-accent {
+      font-size: 0.7rem;
+      background: rgba(111, 207, 151, 0.15);
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      color: #9bdfb3;
+    }
+
+    .nav-items {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-items a {
+      color: #b9c7d4;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+
+    .nav-items a:hover, .nav-items a.active {
+      color: #6fcf97;
+    }
+
+    .admin-btn {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      padding: 0.4rem 1.2rem;
+      border-radius: 6px;
+      color: #6fcf97;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.85rem;
+    }
+
+    .admin-btn:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    /* Main Container */
+    .camera-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 1.8rem 2rem;
+    }
+
+    .page-header {
+      margin-bottom: 1.8rem;
+    }
+
+    .page-title {
+      font-size: 1.8rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #f0f4f9;
+    }
+
+    .page-subtitle {
+      color: #8e9eae;
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .stat-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #8e9eae;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #6fcf97;
+      margin-top: 0.3rem;
+    }
+
+    .stat-detail {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      margin-top: 0.2rem;
+    }
+
+    /* Main Grid: Map + Camera List */
+    .camera-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .map-panel {
+      flex: 2;
+      min-width: 300px;
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #9bdfb3;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    #cameraMap {
+      height: 420px;
+      width: 100%;
+      border-radius: 12px;
+      background: #0f141c;
+      z-index: 1;
+    }
+
+    .camera-list-panel {
+      flex: 1.2;
+      min-width: 280px;
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-input {
+      flex: 1;
+      background: #1a212c;
+      border: 1px solid #2a3440;
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      color: #e8edf2;
+      font-size: 0.8rem;
+    }
+
+    .filter-select {
+      background: #1a212c;
+      border: 1px solid #2a3440;
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      color: #e8edf2;
+      font-size: 0.8rem;
+    }
+
+    .camera-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 340px;
+    }
+
+    .camera-item {
+      background: #0c1119;
+      border: 1px solid #1f262e;
+      border-radius: 10px;
+      padding: 0.8rem;
+      margin-bottom: 0.7rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .camera-item:hover {
+      border-color: #6fcf97;
+      background: #141c26;
+    }
+
+    .camera-item.active {
+      border-color: #6fcf97;
+      background: #1a2a2a;
+    }
+
+    .camera-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .camera-status {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      margin-top: 0.3rem;
+    }
+
+    .status-online {
+      background: #2b6e3c;
+      color: #fff;
+    }
+
+    .status-offline {
+      background: #5a2a2a;
+      color: #ffaaaa;
+    }
+
+    .status-degraded {
+      background: #d97706;
+      color: #1e1e2a;
+    }
+
+    .camera-location {
+      font-size: 0.7rem;
+      color: #8e9eae;
+      margin-top: 0.3rem;
+    }
+
+    .camera-metrics {
+      font-size: 0.7rem;
+      margin-top: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* AI Vision & Analytics Section */
+    .analytics-section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .vision-card {
+      flex: 1;
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+    }
+
+    .live-feed-preview {
+      background: #0c1119;
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      margin-top: 0.8rem;
+    }
+
+    .placeholder-feed {
+      background: linear-gradient(135deg, #1a212c 0%, #0f141c 100%);
+      height: 180px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #6c7a8a;
+      font-size: 0.8rem;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 0.8rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #1f262e;
+    }
+
+    /* Control Buttons */
+    .control-bar {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    button {
+      background: #1f3b2c;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.8rem;
+    }
+
+    button:hover {
+      background: #2e7d5e;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      color: #6fcf97;
+    }
+
+    .btn-outline:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.7rem;
+      color: #5e6f82;
+      border-top: 1px solid #1f2a32;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .camera-container {
+        padding: 1rem;
+      }
+      .navbar {
+        padding: 0.8rem 1rem;
+      }
+      .nav-items {
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="logo-section">
+      <div class="logo">AERIS</div>
+      <div class="logo-accent">CAMERA CONTROL</div>
+    </div>
+    <div class="nav-items">
+      <a href="index.html" data-page="dashboard">DASHBOARD</a>
+      <a href="analytics.html" data-page="analytics">ANALYTICS</a>
+      <a href="#" data-page="camera" class="active">CAMERA NETWORK</a>
+      <a href="#" data-page="policy">POLICY TOOLS</a>
+      <div class="admin-btn" id="adminLoginBtn">ADMIN ACCESS</div>
+    </div>
+  </div>
+
+  <div class="camera-container">
+    <div class="page-header">
+      <div class="page-title">Camera Network Control</div>
+      <div class="page-subtitle">CCTV Fleet Management · AI Vision Status · Real-Time Visual Analytics</div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">Total Cameras</div>
+        <div class="stat-value" id="totalCameras">12,847</div>
+        <div class="stat-detail">Delhi NCT coverage</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Online Cameras</div>
+        <div class="stat-value" id="onlineCameras">11,234</div>
+        <div class="stat-detail">87.4% uptime</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">AI Active Streams</div>
+        <div class="stat-value" id="aiActive">9,876</div>
+        <div class="stat-detail">Visual inference enabled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Data Rate</div>
+        <div class="stat-value">2.4 TB/day</div>
+        <div class="stat-detail">Compressed analytics</div>
+      </div>
+    </div>
+
+    <!-- Main Camera Grid: Map + List -->
+    <div class="camera-grid">
+      <div class="map-panel">
+        <div class="panel-header">
+          <div class="panel-title">Camera Network Map</div>
+          <div style="font-size:0.7rem; color:#6c7a8a;">● Active cameras | Click for details</div>
+        </div>
+        <div id="cameraMap"></div>
+        <div class="control-bar" style="margin-top:0.8rem; justify-content:space-between;">
+          <button id="refreshMapBtn" class="btn-outline">⟳ Refresh Map</button>
+          <button id="focusAllBtn">Show All Cameras</button>
+        </div>
+      </div>
+
+      <div class="camera-list-panel">
+        <div class="panel-header">
+          <div class="panel-title">Camera Inventory</div>
+          <div style="font-size:0.7rem;"><span id="filteredCount">24</span> displayed</div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="searchCamera" class="filter-input" placeholder="Search by name or zone...">
+          <select id="statusFilter" class="filter-select">
+            <option value="all">All Status</option>
+            <option value="online">Online</option>
+            <option value="offline">Offline</option>
+            <option value="degraded">Degraded</option>
+          </select>
+        </div>
+        <div class="camera-list" id="cameraList">
+          <!-- Dynamic camera list -->
+        </div>
+        <div class="control-bar" style="margin-top:0.8rem;">
+          <button id="batchSyncBtn" class="btn-outline">Sync All</button>
+          <button id="diagnosticBtn">Run Diagnostic</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Vision & Analytics -->
+    <div class="analytics-section">
+      <div class="vision-card">
+        <div class="panel-header">
+          <div class="panel-title">Live AI Vision Feed</div>
+          <div><span id="selectedCameraName">No camera selected</span></div>
+        </div>
+        <div class="live-feed-preview">
+          <div id="feedPreview" class="placeholder-feed">
+            Select a camera from map or list to view real-time visual analytics
+          </div>
+          <div id="visionMetrics" style="margin-top: 0.8rem;">
+            <div class="metric-row"><span>Visual AQI Estimate</span><span id="visAqi">--</span></div>
+            <div class="metric-row"><span>Smog Density</span><span id="smogDensity">--</span></div>
+            <div class="metric-row"><span>Visibility Index</span><span id="visIndex">-- km</span></div>
+            <div class="metric-row"><span>Last Inference</span><span id="lastInference">--</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="vision-card">
+        <div class="panel-header">
+          <div class="panel-title">Camera Telemetry & Health</div>
+          <div><button id="simulateUpdateBtn" class="btn-outline" style="padding:0.3rem 0.8rem;">Simulate Update</button></div>
+        </div>
+        <div id="telemetryData">
+          <div class="metric-row"><span>Uptime (24h)</span><span id="uptime">--</span></div>
+          <div class="metric-row"><span>Frame Rate</span><span id="fps">-- fps</span></div>
+          <div class="metric-row"><span>Resolution</span><span id="resolution">--</span></div>
+          <div class="metric-row"><span>AI Processing Latency</span><span id="latency">-- ms</span></div>
+          <div class="metric-row"><span>Data Quality Score</span><span id="qualityScore">--</span></div>
+        </div>
+        <div class="control-bar" style="margin-top:1rem;">
+          <button id="calibrateAI">Calibrate AI Model</button>
+          <button id="exportLogsBtn" class="btn-outline">Export Logs</button>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      AERIS Camera Network · AI-Powered Visual Pollution Monitoring | Real-time CCTV analytics & fleet management
+    </div>
+  </div>
+
+  <script>
+    // Camera dataset for Delhi NCT
+    const cameraData = [
+      { id: 1, name: "CP-RajivChowk-01", zone: "Connaught Place", lat: 28.6321, lng: 77.2198, status: "online", aqi: 145, smog: "Moderate", visibility: 3.2, fps: 25, resolution: "1080p", latency: 120 },
+      { id: 2, name: "Okhla-Industrial-03", zone: "Okhla", lat: 28.5512, lng: 77.2779, status: "online", aqi: 312, smog: "Heavy", visibility: 1.2, fps: 30, resolution: "4K", latency: 95 },
+      { id: 3, name: "AnandVihar-Main-07", zone: "Anand Vihar", lat: 28.6453, lng: 77.3156, status: "online", aqi: 401, smog: "Extreme", visibility: 0.9, fps: 28, resolution: "1080p", latency: 145 },
+      { id: 4, name: "KarolBagh-Junction-02", zone: "Karol Bagh", lat: 28.6500, lng: 77.1888, status: "degraded", aqi: 289, smog: "Heavy", visibility: 1.5, fps: 15, resolution: "720p", latency: 280 },
+      { id: 5, name: "Dwarka-Sector10-05", zone: "Dwarka", lat: 28.5733, lng: 77.0453, status: "online", aqi: 48, smog: "Light", visibility: 6.5, fps: 30, resolution: "1080p", latency: 88 },
+      { id: 6, name: "Rohini-Sector9-04", zone: "Rohini", lat: 28.7489, lng: 77.1210, status: "online", aqi: 128, smog: "Moderate", visibility: 3.8, fps: 25, resolution: "1080p", latency: 102 },
+      { id: 7, name: "VasantKunj-District-06", zone: "Vasant Kunj", lat: 28.5245, lng: 77.1470, status: "offline", aqi: null, smog: null, visibility: null, fps: 0, resolution: "N/A", latency: 0 },
+      { id: 8, name: "MayurVihar-Phase1-09", zone: "Mayur Vihar", lat: 28.6087, lng: 77.2982, status: "online", aqi: 112, smog: "Moderate", visibility: 4.0, fps: 27, resolution: "1080p", latency: 110 },
+      { id: 9, name: "ChandniChowk-08", zone: "Chandni Chowk", lat: 28.6556, lng: 77.2309, status: "degraded", aqi: 278, smog: "Heavy", visibility: 1.7, fps: 12, resolution: "720p", latency: 320 },
+      { id: 10, name: "Saket-Metro-10", zone: "Saket", lat: 28.5225, lng: 77.2089, status: "online", aqi: 98, smog: "Moderate", visibility: 4.5, fps: 30, resolution: "1080p", latency: 95 },
+      { id: 11, name: "Noida-Sec18-11", zone: "Noida", lat: 28.5705, lng: 77.3188, status: "online", aqi: 135, smog: "Moderate", visibility: 3.4, fps: 28, resolution: "4K", latency: 105 },
+      { id: 12, name: "Gurugram-CyberCity-12", zone: "Gurugram", lat: 28.5027, lng: 77.0913, status: "online", aqi: 55, smog: "Light", visibility: 5.9, fps: 30, resolution: "1080p", latency: 82 }
+    ];
+
+    let mapInstance = null;
+    let markers = [];
+    let selectedCamera = null;
+
+    function initMap() {
+      if (mapInstance) mapInstance.remove();
+      mapInstance = L.map('cameraMap').setView([28.6139, 77.2090], 11);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        subdomains: 'abcd'
+      }).addTo(mapInstance);
+      updateMapMarkers();
+    }
+
+    function updateMapMarkers() {
+      markers.forEach(m => mapInstance.removeLayer(m));
+      markers = [];
+      cameraData.forEach(cam => {
+        if (cam.status !== "offline") {
+          let color = cam.status === "online" ? "#6fcf97" : "#d97706";
+          let icon = L.divIcon({
+            html: `<div style="background:${color}; width:10px; height:10px; border-radius:2px; border:1px solid #fff;"></div>`,
+            iconSize: [10, 10]
+          });
+          const marker = L.marker([cam.lat, cam.lng], { icon }).addTo(mapInstance);
+          marker.bindPopup(`
+            <b>${cam.name}</b><br>
+            Zone: ${cam.zone}<br>
+            Status: ${cam.status}<br>
+            Visual AQI: ${cam.aqi || 'N/A'}<br>
+            <button onclick="selectCamera(${cam.id})" style="margin-top:5px;">View Details</button>
+          `);
+          marker.on('click', () => selectCamera(cam.id));
+          markers.push(marker);
+        }
+      });
+    }
+
+    function selectCamera(cameraId) {
+      const cam = cameraData.find(c => c.id === cameraId);
+      if (!cam) return;
+      selectedCamera = cam;
+      updateCameraDetails(cam);
+      updateCameraListHighlight(cam.id);
+    }
+
+    function updateCameraDetails(cam) {
+      document.getElementById('selectedCameraName').innerHTML = `<strong>${cam.name}</strong> · ${cam.zone}`;
+      const feedDiv = document.getElementById('feedPreview');
+      if (cam.status === "offline") {
+        feedDiv.innerHTML = '<div class="placeholder-feed">⚠️ Camera OFFLINE · No feed available</div>';
+      } else {
+        feedDiv.innerHTML = `<div class="placeholder-feed" style="background: linear-gradient(135deg, #1e2a2a 0%, #0f141c 100%);">
+          🎥 LIVE FEED · ${cam.name}<br>
+          <span style="font-size:0.7rem;">AI inference: ${cam.smog} smog, AQI ${cam.aqi}</span>
+        </div>`;
+      }
+      document.getElementById('visAqi').innerText = cam.aqi || 'N/A';
+      document.getElementById('smogDensity').innerText = cam.smog || 'N/A';
+      document.getElementById('visIndex').innerText = cam.visibility ? `${cam.visibility} km` : 'N/A';
+      document.getElementById('lastInference').innerText = new Date().toLocaleTimeString();
+      document.getElementById('uptime').innerText = cam.status === "online" ? "99.2%" : cam.status === "degraded" ? "78.5%" : "0%";
+      document.getElementById('fps').innerText = cam.fps ? `${cam.fps} fps` : '--';
+      document.getElementById('resolution').innerText = cam.resolution || '--';
+      document.getElementById('latency').innerText = cam.latency ? `${cam.latency} ms` : '--';
+      const quality = cam.status === "online" ? (cam.aqi > 200 ? "Good" : "Excellent") : "Poor";
+      document.getElementById('qualityScore').innerText = quality;
+    }
+
+    function updateCameraListHighlight(cameraId) {
+      const items = document.querySelectorAll('.camera-item');
+      items.forEach(item => {
+        if (item.dataset.id == cameraId) item.classList.add('active');
+        else item.classList.remove('active');
+      });
+    }
+
+    function renderCameraList(filter = "", statusFilter = "all") {
+      let filtered = cameraData.filter(cam => 
+        (cam.name.toLowerCase().includes(filter.toLowerCase()) || cam.zone.toLowerCase().includes(filter.toLowerCase())) &&
+        (statusFilter === "all" || cam.status === statusFilter)
+      );
+      document.getElementById('filteredCount').innerText = filtered.length;
+      const container = document.getElementById('cameraList');
+      container.innerHTML = filtered.map(cam => `
+        <div class="camera-item" data-id="${cam.id}" onclick="selectCamera(${cam.id})">
+          <div class="camera-name">${cam.name}</div>
+          <div><span class="camera-status status-${cam.status}">${cam.status.toUpperCase()}</span></div>
+          <div class="camera-location">📍 ${cam.zone}</div>
+          <div class="camera-metrics">
+            <span>AQI: ${cam.aqi || '--'}</span>
+            <span>${cam.visibility ? cam.visibility + 'km' : '--'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function simulateUpdate() {
+      if (selectedCamera) {
+        const randomAqi = Math.floor(Math.random() * 400) + 50;
+        selectedCamera.aqi = randomAqi;
+        selectedCamera.smog = randomAqi > 250 ? "Heavy" : randomAqi > 100 ? "Moderate" : "Light";
+        selectedCamera.visibility = (randomAqi > 250 ? 1.2 : randomAqi > 100 ? 3.5 : 6.0).toFixed(1);
+        updateCameraDetails(selectedCamera);
+        renderCameraList(document.getElementById('searchCamera').value, document.getElementById('statusFilter').value);
+        updateMapMarkers();
+        showToast("Camera telemetry updated", "success");
+      } else {
+        alert("Select a camera first to simulate update");
+      }
+    }
+
+    function showToast(msg, type) {
+      // simple alert for demo
+      console.log(msg);
+    }
+
+    function runDiagnostic() {
+      const online = cameraData.filter(c => c.status === "online").length;
+      const degraded = cameraData.filter(c => c.status === "degraded").length;
+      const offline = cameraData.filter(c => c.status === "offline").length;
+      alert(`🔍 AERIS Camera Diagnostic\n\nOnline: ${online}\nDegraded: ${degraded}\nOffline: ${offline}\n\nAI Processing Health: 94.2%\nNetwork Latency Avg: 124ms\nRecommended Actions: ${offline > 0 ? "Check power supply at offline units" : "All systems nominal"}`);
+    }
+
+    function syncAllCameras() {
+      alert("🔄 Synchronizing all camera feeds with AI inference engine...\nStatus: Syncing 12,847 cameras\nEstimated time: 2 minutes");
+      setTimeout(() => {
+        renderCameraList(document.getElementById('searchCamera').value, document.getElementById('statusFilter').value);
+        updateMapMarkers();
+      }, 500);
+    }
+
+    function calibrateAI() {
+      alert("🧠 AI Model Calibration initiated\nRetraining visual pollution detection model with recent CCTV data\nProgress: 23% complete");
+    }
+
+    function exportLogs() {
+      alert("📊 Exporting camera telemetry logs...\nFormat: CSV\nFile: AERIS_camera_logs_20260327.csv\nSize: 14.2 MB");
+    }
+
+    function setupEventListeners() {
+      document.getElementById('searchCamera').addEventListener('input', (e) => {
+        renderCameraList(e.target.value, document.getElementById('statusFilter').value);
+      });
+      document.getElementById('statusFilter').addEventListener('change', (e) => {
+        renderCameraList(document.getElementById('searchCamera').value, e.target.value);
+      });
+      document.getElementById('refreshMapBtn').addEventListener('click', () => updateMapMarkers());
+      document.getElementById('focusAllBtn').addEventListener('click', () => {
+        if (mapInstance) mapInstance.setView([28.6139, 77.2090], 11);
+      });
+      document.getElementById('batchSyncBtn').addEventListener('click', syncAllCameras);
+      document.getElementById('diagnosticBtn').addEventListener('click', runDiagnostic);
+      document.getElementById('simulateUpdateBtn').addEventListener('click', simulateUpdate);
+      document.getElementById('calibrateAI').addEventListener('click', calibrateAI);
+      document.getElementById('exportLogsBtn').addEventListener('click', exportLogs);
+    }
+
+    function setupNavigation() {
+      const navLinks = document.querySelectorAll('.nav-items a');
+      navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const page = link.getAttribute('data-page');
+          if (page === 'dashboard') window.location.href = 'index.html';
+          else if (page === 'analytics') window.location.href = 'analytics.html';
+          else if (page === 'camera') { /* already here */ }
+          else alert(`AERIS ${page.toUpperCase()} module — Coming soon.`);
+        });
+      });
+      document.getElementById('adminLoginBtn').addEventListener('click', () => {
+        alert("AERIS ADMIN CONSOLE\n\n• Camera provisioning\n• AI model configuration\n• Network health dashboard\n• Bulk firmware updates");
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderCameraList("", "all");
+      setupEventListeners();
+      setupNavigation();
+      if (cameraData.length > 0) selectCamera(cameraData[0].id);
+    });
+
+    window.selectCamera = selectCamera;
+  </script>
+</body>
+</html> 

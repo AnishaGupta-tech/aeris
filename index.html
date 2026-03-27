@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>AERIS | Environmental Intelligence Platform – Delhi</title>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js for advanced metrics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: #0a0c12;
+      overflow-x: hidden;
+      color: #e8edf2;
+    }
+
+    .app {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0a0c12 0%, #11151f 100%);
+    }
+
+    /* Professional Navbar */
+    .navbar {
+      background: rgba(15, 20, 30, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(64, 128, 96, 0.25);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #6fcf97;
+    }
+
+    .logo-accent {
+      font-size: 0.7rem;
+      background: rgba(111, 207, 151, 0.15);
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      color: #9bdfb3;
+      font-weight: 500;
+    }
+
+    .nav-items {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-items a {
+      color: #b9c7d4;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: 0.2s;
+      letter-spacing: 0.2px;
+    }
+
+    .nav-items a:hover {
+      color: #6fcf97;
+    }
+
+    .admin-btn {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      padding: 0.4rem 1.2rem;
+      border-radius: 6px;
+      color: #6fcf97;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.85rem;
+    }
+
+    .admin-btn:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    /* Main Container - Full Width */
+    .dashboard {
+      padding: 1.5rem 2rem;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    /* KPI Row - Advanced Metrics */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .kpi-card {
+      background: rgba(20, 26, 36, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      border: 1px solid rgba(72, 92, 80, 0.3);
+      transition: 0.2s;
+    }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8e9eae;
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #f0f4f9;
+      margin-top: 0.3rem;
+    }
+
+    .kpi-trend {
+      font-size: 0.7rem;
+      margin-top: 0.3rem;
+      color: #6fcf97;
+    }
+
+    /* Map & Analytics Row */
+    .primary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .map-container {
+      flex: 2.5;
+      min-width: 280px;
+      background: #11161f;
+      border-radius: 16px;
+      border: 1px solid #29323e;
+      overflow: hidden;
+      padding: 0.8rem;
+    }
+
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.8rem;
+      font-size: 0.8rem;
+      color: #a0b3c9;
+      font-weight: 500;
+    }
+
+    #delhiMap {
+      height: 400px;
+      width: 100%;
+      border-radius: 12px;
+      background: #0f141c;
+      z-index: 1;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1.2rem;
+      justify-content: flex-end;
+      margin-top: 0.8rem;
+      font-size: 0.7rem;
+    }
+
+    .metrics-sidebar {
+      flex: 1.2;
+      background: #11161f;
+      border-radius: 16px;
+      border: 1px solid #29323e;
+      padding: 1.2rem;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #8e9eae;
+      margin-bottom: 1rem;
+      border-left: 3px solid #6fcf97;
+      padding-left: 0.7rem;
+    }
+
+    .hotspot-list {
+      list-style: none;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .hotspot-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid #20262e;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: 0.1s;
+    }
+
+    .hotspot-list li:hover {
+      background: #1a212c;
+      padding-left: 0.5rem;
+    }
+
+    .zone-name {
+      font-weight: 500;
+    }
+
+    .badge-hazard {
+      background: #b91c1c;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .badge-moderate {
+      background: #d97706;
+    }
+
+    .badge-safe {
+      background: #2b6e3c;
+    }
+
+    /* Chart Row */
+    .charts-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .chart-card {
+      flex: 1;
+      background: #11161f;
+      border-radius: 16px;
+      border: 1px solid #29323e;
+      padding: 1rem;
+    }
+
+    canvas {
+      max-height: 220px;
+      width: 100%;
+    }
+
+    /* Recommendation & Policy Row */
+    .recommendation-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+
+    .rec-card {
+      flex: 2;
+      background: #11161f;
+      border-radius: 16px;
+      border: 1px solid #29323e;
+      padding: 1.2rem;
+    }
+
+    .policy-card {
+      flex: 1;
+      background: #11161f;
+      border-radius: 16px;
+      border: 1px solid #29323e;
+      padding: 1.2rem;
+    }
+
+    .advice-content {
+      background: #0c1119;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-top: 0.8rem;
+      border-left: 3px solid #6fcf97;
+    }
+
+    .metric-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #6fcf97;
+    }
+
+    button {
+      background: #1f3b2c;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.8rem;
+    }
+
+    button:hover {
+      background: #2e7d5e;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.7rem;
+      color: #5e6f82;
+      border-top: 1px solid #1f2a32;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .dashboard {
+        padding: 1rem;
+      }
+      .navbar {
+        padding: 0.8rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="navbar">
+    <div class="logo-section">
+      <div class="logo">AERIS</div>
+      <div class="logo-accent">VISUAL INTELLIGENCE</div>
+    </div>
+    <div class="nav-items">
+      <a href="#">DASHBOARD</a>
+      <a href="analytics.html">ANALYTICS</a>
+      <a href="camera.html">CAMERA NETWORK</a>
+      <a href="policy.html">POLICY TOOLS</a>
+      <div class="admin-btn" id="adminLoginBtn">ADMIN ACCESS</div>
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <!-- KPI Row - Advanced Metrics -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">AI CCTV COVERAGE</div>
+        <div class="kpi-value">12,847</div>
+        <div class="kpi-trend">+342 active feeds</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">VISUAL AQI (AVG)</div>
+        <div class="kpi-value" id="avgAqiKpi">187</div>
+        <div class="kpi-trend">Hazardous threshold >300</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">CRITICAL ZONES</div>
+        <div class="kpi-value" id="criticalZonesKpi">4</div>
+        <div class="kpi-trend">Red zone active alerts</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">VISIBILITY INDEX</div>
+        <div class="kpi-value" id="visibilityIndex">2.8</div>
+        <div class="kpi-trend">km (city average)</div>
+      </div>
+    </div>
+
+    <!-- Map + Hotspot Sidebar -->
+    <div class="primary-row">
+      <div class="map-container">
+        <div class="map-header">
+          <span>DELHI NCT · REAL-TIME POLLUTION HEATMAP</span>
+          <span style="font-size:0.7rem;">CCTV VISION INFERENCE · 30s REFRESH</span>
+        </div>
+        <div id="delhiMap"></div>
+        <div class="legend">
+          <span><span style="background:#b91c1c; display:inline-block; width:10px; height:10px; border-radius:2px;"></span> Hazardous</span>
+          <span><span style="background:#d97706; width:10px; height:10px; display:inline-block; border-radius:2px;"></span> Moderate</span>
+          <span><span style="background:#2b6e3c; width:10px; height:10px; display:inline-block; border-radius:2px;"></span> Safe</span>
+          <span>Click zone for recommendations</span>
+        </div>
+      </div>
+      <div class="metrics-sidebar">
+        <div class="section-title">CRITICAL ZONES & HOTSPOTS</div>
+        <ul class="hotspot-list" id="hotspotList"></ul>
+        <button id="refreshVisionBtn" style="width:100%; margin-top:1rem;">REFRESH AI VISION</button>
+        <div style="margin-top:0.8rem; font-size:0.7rem; color:#6c7a8a;">Last inference: <span id="lastUpdateTime">--:--:--</span></div>
+      </div>
+    </div>
+
+    <!-- Advanced Charts: Trend & Distribution -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="section-title">HOURLY VISUAL AQI TREND</div>
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="section-title">ZONE CLASSIFICATION DISTRIBUTION</div>
+        <canvas id="distributionChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Recommendation & Policy Row -->
+    <div class="recommendation-row">
+      <div class="rec-card">
+        <div class="section-title">INTELLIGENT RECOMMENDATION ENGINE</div>
+        <div id="recommendationText">
+          <div class="advice-content">Select a zone from map or hotspot list to view hyperlocal health advisories and precautionary measures.</div>
+        </div>
+      </div>
+      <div class="policy-card">
+        <div class="section-title">COMMAND & CONTROL INSIGHTS</div>
+        <div id="policyText">
+          <div style="color:#8e9eae; font-size:0.85rem;">Policy recommendations will appear based on selected zone severity.</div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      AERIS · AI-Powered Visual Pollution Monitoring | Infrastructure-Lite | Real-Time CCTV Analytics | Delhi Environmental Intelligence
+    </div>
+  </div>
+</div>
+
+<script>
+  // Zone dataset with coordinates
+  const zonesData = [
+    { id: 0, name: "Connaught Place", lat: 28.6304, lng: 77.2177, slab: "Moderate", aqi: 145, visibility: 3.2 },
+    { id: 1, name: "Dwarka Sector 10", lat: 28.5733, lng: 77.0453, slab: "Safe", aqi: 48, visibility: 6.5 },
+    { id: 2, name: "Okhla Industrial", lat: 28.5512, lng: 77.2779, slab: "Hazardous", aqi: 312, visibility: 1.2 },
+    { id: 3, name: "Rohini", lat: 28.7489, lng: 77.1210, slab: "Moderate", aqi: 128, visibility: 3.8 },
+    { id: 4, name: "Karol Bagh", lat: 28.6500, lng: 77.1888, slab: "Hazardous", aqi: 289, visibility: 1.5 },
+    { id: 5, name: "Vasant Kunj", lat: 28.5245, lng: 77.1470, slab: "Safe", aqi: 42, visibility: 7.1 },
+    { id: 6, name: "Mayur Vihar", lat: 28.6087, lng: 77.2982, slab: "Moderate", aqi: 112, visibility: 4.0 },
+    { id: 7, name: "Anand Vihar", lat: 28.6453, lng: 77.3156, slab: "Hazardous", aqi: 401, visibility: 0.9 },
+    { id: 8, name: "Chandni Chowk", lat: 28.6556, lng: 77.2309, slab: "Hazardous", aqi: 278, visibility: 1.7 },
+    { id: 9, name: "Saket", lat: 28.5225, lng: 77.2089, slab: "Moderate", aqi: 98, visibility: 4.5 },
+    { id: 10, name: "Noida Sector 18", lat: 28.5705, lng: 77.3188, slab: "Moderate", aqi: 135, visibility: 3.4 },
+    { id: 11, name: "Gurugram Cyber City", lat: 28.5027, lng: 77.0913, slab: "Safe", aqi: 55, visibility: 5.9 }
+  ];
+
+  let currentZones = JSON.parse(JSON.stringify(zonesData));
+  let mapInstance = null;
+  let markers = [];
+  let trendChart, distributionChart;
+
+  // Helper: get color by slab
+  function getColor(slab) {
+    if (slab === "Hazardous") return "#b91c1c";
+    if (slab === "Moderate") return "#d97706";
+    return "#2b6e3c";
+  }
+
+  // Initialize Map
+  function initMap() {
+    if (mapInstance) mapInstance.remove();
+    mapInstance = L.map('delhiMap').setView([28.6139, 77.2090], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      subdomains: 'abcd'
+    }).addTo(mapInstance);
+
+    markers.forEach(m => mapInstance.removeLayer(m));
+    markers = [];
+
+    currentZones.forEach(zone => {
+      const color = getColor(zone.slab);
+      const customIcon = L.divIcon({
+        className: 'custom-marker',
+        html: `<div style="background:${color}; width:12px; height:12px; border-radius:2px; border:1px solid #fff; box-shadow:0 0 4px ${color};"></div>`,
+        iconSize: [12, 12]
+      });
+      const marker = L.marker([zone.lat, zone.lng], { icon: customIcon }).addTo(mapInstance);
+      marker.bindPopup(`
+        <b>${zone.name}</b><br>
+        <span style="color:${color};">● ${zone.slab}</span><br>
+        Visual AQI: ${zone.aqi}<br>
+        Visibility: ${zone.visibility} km
+      `);
+      marker.on('click', () => updateRecommendations(zone));
+      markers.push(marker);
+    });
+  }
+
+  // Update Sidebar
+  function updateSidebar() {
+    const container = document.getElementById('hotspotList');
+    container.innerHTML = '';
+    const hazardousZones = currentZones.filter(z => z.slab === "Hazardous");
+    const sorted = [...currentZones].sort((a,b) => b.aqi - a.aqi);
+    sorted.forEach(zone => {
+      const li = document.createElement('li');
+      let badgeClass = "badge-hazard";
+      if (zone.slab === "Moderate") badgeClass = "badge-moderate";
+      if (zone.slab === "Safe") badgeClass = "badge-safe";
+      li.innerHTML = `
+        <span class="zone-name">${zone.name}</span>
+        <span class="${badgeClass}" style="padding:0.2rem 0.6rem; border-radius:4px; font-size:0.7rem;">${zone.slab}</span>
+      `;
+      li.onclick = () => {
+        updateRecommendations(zone);
+        if (mapInstance) mapInstance.flyTo([zone.lat, zone.lng], 13);
+      };
+      container.appendChild(li);
+    });
+    // Update KPIs
+    const hazardousCount = currentZones.filter(z => z.slab === "Hazardous").length;
+    const avgAqi = Math.round(currentZones.reduce((sum,z) => sum + z.aqi, 0) / currentZones.length);
+    const avgVisibility = (currentZones.reduce((sum,z) => sum + z.visibility, 0) / currentZones.length).toFixed(1);
+    document.getElementById('criticalZonesKpi').innerText = hazardousCount;
+    document.getElementById('avgAqiKpi').innerText = avgAqi;
+    document.getElementById('visibilityIndex').innerText = avgVisibility;
+    document.getElementById('lastUpdateTime').innerText = new Date().toLocaleTimeString();
+    
+    // Update charts
+    updateCharts();
+  }
+
+  // Charts: Hourly Trend Simulation & Distribution
+  function updateCharts() {
+    const hazardous = currentZones.filter(z => z.slab === "Hazardous").length;
+    const moderate = currentZones.filter(z => z.slab === "Moderate").length;
+    const safe = currentZones.filter(z => z.slab === "Safe").length;
+    
+    if (distributionChart) {
+      distributionChart.data.datasets[0].data = [hazardous, moderate, safe];
+      distributionChart.update();
+    }
+    
+    // Simulate hourly trend based on average AQI of hazardous zones
+    const avgAqiVal = Math.round(currentZones.reduce((s,z) => s + z.aqi, 0) / currentZones.length);
+    const trendData = [avgAqiVal - 12, avgAqiVal - 8, avgAqiVal - 3, avgAqiVal, avgAqiVal + 5, avgAqiVal + 2];
+    if (trendChart) {
+      trendChart.data.datasets[0].data = trendData;
+      trendChart.update();
+    }
+  }
+
+  // Recommendation logic
+  function updateRecommendations(zone) {
+    const recDiv = document.getElementById('recommendationText');
+    const policyDiv = document.getElementById('policyText');
+    let recMsg = "", policyMsg = "";
+    
+    if (zone.slab === "Hazardous") {
+      recMsg = `<div class="advice-content">
+        <strong>${zone.name} · HAZARDOUS ZONE</strong><br>
+        Visual AQI: ${zone.aqi} | Visibility: ${zone.visibility} km<br><br>
+        <strong>Health Advisory:</strong> Mandatory N95 respirator use. Avoid outdoor exposure. Sensitive groups (elderly, children) must remain indoors. Use high-efficiency air purifiers. Limit physical activity.<br>
+        <strong>Workplace Safety:</strong> Implement remote work protocols. Close ventilation intakes.
+      </div>`;
+      policyMsg = `<div style="background:#0c1119; padding:0.8rem; border-radius:8px;">
+        <strong>Policy Interventions Required:</strong><br>
+        • Emergency water sprinkling and anti-smog guns deployment<br>
+        • Traffic diversion and odd-even enforcement in ${zone.name}<br>
+        • Construction halt notification<br>
+        • Issue red alert via public address systems<br>
+        • Mobilize health camps
+      </div>`;
+    } else if (zone.slab === "Moderate") {
+      recMsg = `<div class="advice-content">
+        <strong>${zone.name} · MODERATE ZONE</strong><br>
+        Visual AQI: ${zone.aqi} | Visibility: ${zone.visibility} km<br><br>
+        <strong>Precautionary Measures:</strong> Sensitive individuals should limit prolonged outdoor exertion. Recommended to wear masks outdoors. Keep windows closed during peak traffic hours.<br>
+        <strong>General Guidance:</strong> Use indoor plants for air filtration. Monitor symptoms.
+      </div>`;
+      policyMsg = `<div style="background:#0c1119; padding:0.8rem; border-radius:8px;">
+        <strong>Recommended Actions:</strong><br>
+        • Increase mechanical sweeping frequency<br>
+        • Deploy mobile air quality monitoring units<br>
+        • Issue moderate alert for vulnerable groups<br>
+        • Encourage public transport usage
+      </div>`;
+    } else {
+      recMsg = `<div class="advice-content">
+        <strong>${zone.name} · SAFE ZONE</strong><br>
+        Visual AQI: ${zone.aqi} | Visibility: ${zone.visibility} km<br><br>
+        <strong>Status:</strong> Air quality within safe limits. Normal outdoor activities permitted. Maintain ventilation. Continue standard precautions.<br>
+        <strong>Recommendation:</strong> Monitor AERIS updates for real-time changes.
+      </div>`;
+      policyMsg = `<div style="background:#0c1119; padding:0.8rem; border-radius:8px;">
+        <strong>Maintenance Protocol:</strong><br>
+        • Sustain low-emission zone incentives<br>
+        • Continuous CCTV monitoring active<br>
+        • No emergency interventions required
+      </div>`;
+    }
+    recDiv.innerHTML = recMsg;
+    policyDiv.innerHTML = policyMsg;
+  }
+
+  // AI Vision Simulation: update slabs based on real-time visual inference
+  function refreshAIVision() {
+    const newZones = [...currentZones];
+    for (let i = 0; i < newZones.length; i++) {
+      if (Math.random() < 0.4) {
+        let newSlab;
+        const r = Math.random();
+        if (newZones[i].name.includes("Industrial") || newZones[i].name.includes("Anand") || newZones[i].name.includes("Karol") || newZones[i].name.includes("Chandni")) {
+          if (r < 0.55) newSlab = "Hazardous";
+          else if (r < 0.85) newSlab = "Moderate";
+          else newSlab = "Safe";
+        } else {
+          if (r < 0.25) newSlab = "Hazardous";
+          else if (r < 0.65) newSlab = "Moderate";
+          else newSlab = "Safe";
+        }
+        newZones[i].slab = newSlab;
+        if (newSlab === "Hazardous") {
+          newZones[i].aqi = Math.floor(260 + Math.random() * 180);
+          newZones[i].visibility = (Math.random() * 1.5 + 0.5).toFixed(1);
+        } else if (newSlab === "Moderate") {
+          newZones[i].aqi = Math.floor(95 + Math.random() * 80);
+          newZones[i].visibility = (Math.random() * 2 + 3).toFixed(1);
+        } else {
+          newZones[i].aqi = Math.floor(30 + Math.random() * 45);
+          newZones[i].visibility = (Math.random() * 2 + 5).toFixed(1);
+        }
+      }
+    }
+    currentZones = newZones;
+    initMap();
+    updateSidebar();
+    const firstHazard = currentZones.find(z => z.slab === "Hazardous");
+    if (firstHazard) updateRecommendations(firstHazard);
+    else updateRecommendations(currentZones[0]);
+  }
+
+  // Initialize Charts
+  function initCharts() {
+    const ctxTrend = document.getElementById('trendChart').getContext('2d');
+    const ctxDist = document.getElementById('distributionChart').getContext('2d');
+    
+    trendChart = new Chart(ctxTrend, {
+      type: 'line',
+      data: {
+        labels: ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'],
+        datasets: [{ label: 'Visual AQI (Avg)', data: [145, 152, 158, 163, 171, 168], borderColor: '#6fcf97', backgroundColor: 'rgba(111,207,151,0.05)', tension: 0.3, fill: true, pointBackgroundColor: '#6fcf97' }]
+      },
+      options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#b9c7d4' } } }, scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } } }
+    });
+    
+    distributionChart = new Chart(ctxDist, {
+      type: 'doughnut',
+      data: { labels: ['Hazardous', 'Moderate', 'Safe'], datasets: [{ data: [4, 5, 3], backgroundColor: ['#b91c1c', '#d97706', '#2b6e3c'], borderWidth: 0 }] },
+      options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#b9c7d4' } } } }
+    });
+    updateCharts();
+  }
+
+  // Admin Login Dummy
+  function setupAdmin() {
+    document.getElementById('adminLoginBtn').addEventListener('click', () => {
+      alert("AERIS ADMIN CONSOLE\n\n• Real-time CCTV visual analytics\n• Zone-wise pollution control dashboard\n• Policy intervention simulator\n• Historical trend exporter");
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initMap();
+    updateSidebar();
+    initCharts();
+    updateRecommendations(currentZones[0]);
+    setupAdmin();
+    document.getElementById('refreshVisionBtn').addEventListener('click', () => refreshAIVision());
+    setInterval(() => refreshAIVision(), 45000);
+  });
+</script>
+</body>
+</html>

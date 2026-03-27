@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>AERIS | Analytics & Trends – Environmental Intelligence</title>
+  <!-- Chart.js for advanced visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Leaflet for mini map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: #0a0c12;
+      color: #e8edf2;
+      overflow-x: hidden;
+    }
+
+    /* Navigation - consistent with dashboard */
+    .navbar {
+      background: rgba(15, 20, 30, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(111, 207, 151, 0.25);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #6fcf97;
+    }
+
+    .logo-accent {
+      font-size: 0.7rem;
+      background: rgba(111, 207, 151, 0.15);
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      color: #9bdfb3;
+    }
+
+    .nav-items {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-items a {
+      color: #b9c7d4;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+
+    .nav-items a:hover, .nav-items a.active {
+      color: #6fcf97;
+    }
+
+    .admin-btn {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      padding: 0.4rem 1.2rem;
+      border-radius: 6px;
+      color: #6fcf97;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.85rem;
+    }
+
+    .admin-btn:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    /* Main Container */
+    .analytics-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 1.8rem 2rem;
+    }
+
+    /* Page Header */
+    .page-header {
+      margin-bottom: 2rem;
+    }
+
+    .page-title {
+      font-size: 1.8rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #f0f4f9;
+    }
+
+    .page-subtitle {
+      color: #8e9eae;
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    /* Date Range Selector */
+    .date-range-bar {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .range-buttons {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .range-btn {
+      background: #1a212c;
+      border: 1px solid #2a3440;
+      padding: 0.4rem 1rem;
+      border-radius: 6px;
+      color: #b9c7d4;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: 0.2s;
+    }
+
+    .range-btn.active, .range-btn:hover {
+      background: #6fcf97;
+      border-color: #6fcf97;
+      color: #0a0c12;
+    }
+
+    .date-picker-group {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .date-input {
+      background: #1a212c;
+      border: 1px solid #2a3440;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      color: #e8edf2;
+      font-size: 0.8rem;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 12px;
+      padding: 1.2rem;
+      transition: 0.2s;
+    }
+
+    .kpi-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8e9eae;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #6fcf97;
+      margin-top: 0.3rem;
+    }
+
+    .kpi-change {
+      font-size: 0.7rem;
+      margin-top: 0.3rem;
+      color: #f97316;
+    }
+
+    .kpi-change.positive {
+      color: #6fcf97;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .chart-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #9bdfb3;
+    }
+
+    .card-sub {
+      font-size: 0.7rem;
+      color: #6c7a8a;
+    }
+
+    canvas {
+      max-height: 280px;
+      width: 100%;
+    }
+
+    /* Correlation & Heat Table */
+    .insight-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .insight-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+    }
+
+    .zone-rank-list {
+      list-style: none;
+      margin-top: 0.8rem;
+    }
+
+    .zone-rank-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid #1f262e;
+      font-size: 0.85rem;
+    }
+
+    .rank-number {
+      font-weight: 600;
+      color: #6fcf97;
+    }
+
+    .pollution-bar {
+      width: 60px;
+      height: 6px;
+      background: #2a3440;
+      border-radius: 3px;
+      overflow: hidden;
+      display: inline-block;
+      margin-left: 0.5rem;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #b91c1c;
+      border-radius: 3px;
+    }
+
+    .trend-up {
+      color: #f97316;
+    }
+
+    .trend-down {
+      color: #6fcf97;
+    }
+
+    /* Comparison Table */
+    .data-table-wrapper {
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .data-table th, .data-table td {
+      padding: 0.8rem 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid #1f262e;
+    }
+
+    .data-table th {
+      color: #9bdfb3;
+      font-weight: 500;
+    }
+
+    .severity-high {
+      color: #f87171;
+    }
+
+    .severity-mid {
+      color: #fbbf24;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.7rem;
+      color: #5e6f82;
+      border-top: 1px solid #1f2a32;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .analytics-container {
+        padding: 1rem;
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+      .navbar {
+        padding: 0.8rem 1rem;
+      }
+      .nav-items {
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="logo-section">
+      <div class="logo">AERIS</div>
+      <div class="logo-accent">ANALYTICS HUB</div>
+    </div>
+    <div class="nav-items">
+      <a href="index.html" data-page="dashboard">DASHBOARD</a>
+      <a href="#" data-page="analytics" class="active">ANALYTICS</a>
+      <a href="camera.html" data-page="camera">CAMERA NETWORK</a>
+      <a href="#" data-page="policy">POLICY TOOLS</a>
+      <div class="admin-btn" id="adminLoginBtn">ADMIN ACCESS</div>
+    </div>
+  </div>
+
+  <div class="analytics-container">
+    <div class="page-header">
+      <div class="page-title">Advanced Analytics & Trends</div>
+      <div class="page-subtitle">Visual pollution intelligence · Historical patterns · Predictive insights</div>
+    </div>
+
+    <!-- Date Range Selector -->
+    <div class="date-range-bar">
+      <div class="range-buttons">
+        <div class="range-btn active" data-range="7">Last 7 Days</div>
+        <div class="range-btn" data-range="30">Last 30 Days</div>
+        <div class="range-btn" data-range="90">Last 90 Days</div>
+        <div class="range-btn" data-range="year">Year to Date</div>
+      </div>
+      <div class="date-picker-group">
+        <input type="date" class="date-input" id="startDate" value="2026-03-20">
+        <span>to</span>
+        <input type="date" class="date-input" id="endDate" value="2026-03-27">
+        <button id="applyDateBtn" style="background:#1f3b2c; padding:0.4rem 1rem; border-radius:6px;">Apply</button>
+      </div>
+    </div>
+
+    <!-- KPI Metrics Row -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-label">AVG VISUAL AQI</div>
+        <div class="kpi-value" id="avgAqi">187.3</div>
+        <div class="kpi-change" id="aqiChange">+12.4% vs previous</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">HAZARDOUS ZONE HOURS</div>
+        <div class="kpi-value" id="hazardousHours">342</div>
+        <div class="kpi-change" id="hazardousChange">+8.2%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">PEAK POLLUTION INDEX</div>
+        <div class="kpi-value" id="peakAqi">412</div>
+        <div class="kpi-change">Anand Vihar · Mar 26</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">VISIBILITY IMPROVEMENT</div>
+        <div class="kpi-value" id="visibilityTrend">-5.3%</div>
+        <div class="kpi-change positive">Week-over-week</div>
+      </div>
+    </div>
+
+    <!-- Main Charts Grid -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Visual AQI Trend (7-Day Rolling)</div>
+          <div class="card-sub">CCTV-based particulate estimation</div>
+        </div>
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Zone Classification Distribution</div>
+          <div class="card-sub">Hazardous / Moderate / Safe</div>
+        </div>
+        <canvas id="distributionChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Hourly Pollution Pattern</div>
+          <div class="card-sub">Peak hours & diurnal variation</div>
+        </div>
+        <canvas id="hourlyChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Zone-wise PM2.5 Correlation</div>
+          <div class="card-sub">Industrial vs Residential clusters</div>
+        </div>
+        <canvas id="correlationChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Insights & Ranking -->
+    <div class="insight-section">
+      <div class="insight-card">
+        <div class="card-header">
+          <div class="card-title">Most Affected Zones (AQI Ranking)</div>
+          <div class="card-sub">Real-time severity index</div>
+        </div>
+        <ul class="zone-rank-list" id="zoneRankList">
+          <!-- dynamic content -->
+        </ul>
+      </div>
+      <div class="insight-card">
+        <div class="card-header">
+          <div class="card-title">Pollution Hotspot Trend Analysis</div>
+          <div class="card-sub">Week-over-week change</div>
+        </div>
+        <div id="hotspotTrends">
+          <!-- dynamic content -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Data Table -->
+    <div class="chart-card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <div class="card-title">Zone-wise Daily Metrics (Last 7 Days)</div>
+        <div class="card-sub">Visual AQI · Visibility · Severity Trend</div>
+      </div>
+      <div class="data-table-wrapper">
+        <table class="data-table" id="zoneDataTable">
+          <thead>
+            <tr><th>Zone Name</th><th>Avg Visual AQI</th><th>Visibility (km)</th><th>Severity Trend</th><th>Peak Hour</th></tr>
+          </thead>
+          <tbody id="tableBody">
+            <!-- dynamic -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="footer">
+      AERIS Analytics · AI-powered visual pollution intelligence | Data sourced from CCTV network & computer vision inference
+    </div>
+  </div>
+
+  <script>
+    // Zone dataset with historical simulation data
+    const zonesAnalytics = [
+      { name: "Anand Vihar", aqi: 401, visibility: 0.9, trend: "+8%", peakHour: "18:00", category: "Hazardous", historical: [385, 392, 398, 401, 405, 398, 395] },
+      { name: "Okhla Industrial", aqi: 312, visibility: 1.2, trend: "+5%", peakHour: "16:00", category: "Hazardous", historical: [298, 302, 308, 312, 315, 310, 306] },
+      { name: "Karol Bagh", aqi: 289, visibility: 1.5, trend: "+3%", peakHour: "19:00", category: "Hazardous", historical: [275, 280, 285, 289, 292, 288, 284] },
+      { name: "Chandni Chowk", aqi: 278, visibility: 1.7, trend: "+2%", peakHour: "20:00", category: "Hazardous", historical: [265, 270, 274, 278, 280, 276, 272] },
+      { name: "Connaught Place", aqi: 145, visibility: 3.2, trend: "-1%", peakHour: "17:30", category: "Moderate", historical: [148, 147, 146, 145, 144, 143, 142] },
+      { name: "Rohini", aqi: 128, visibility: 3.8, trend: "-2%", peakHour: "15:00", category: "Moderate", historical: [132, 131, 130, 128, 127, 125, 124] },
+      { name: "Mayur Vihar", aqi: 112, visibility: 4.0, trend: "-1%", peakHour: "14:30", category: "Moderate", historical: [115, 114, 113, 112, 111, 110, 109] },
+      { name: "Saket", aqi: 98, visibility: 4.5, trend: "-3%", peakHour: "13:00", category: "Moderate", historical: [102, 101, 100, 98, 97, 95, 94] },
+      { name: "Dwarka", aqi: 48, visibility: 6.5, trend: "-5%", peakHour: "12:00", category: "Safe", historical: [52, 51, 50, 48, 47, 46, 45] },
+      { name: "Vasant Kunj", aqi: 42, visibility: 7.1, trend: "-4%", peakHour: "11:00", category: "Safe", historical: [45, 44, 43, 42, 41, 40, 39] },
+      { name: "Gurugram Cyber City", aqi: 55, visibility: 5.9, trend: "-2%", category: "Safe", peakHour: "10:30", historical: [58, 57, 56, 55, 54, 53, 52] }
+    ];
+
+    let currentRange = "7";
+    let trendChart, distributionChart, hourlyChart, correlationChart;
+
+    // Helper: update all analytics based on date range simulation
+    function updateAnalytics(range = "7") {
+      const days = range === "7" ? 7 : range === "30" ? 30 : range === "90" ? 90 : 365;
+      // Simulate data scaling based on range (for demo, adjust averages)
+      const factor = days === 7 ? 1 : days === 30 ? 1.05 : days === 90 ? 1.12 : 1.08;
+      
+      const hazardousZones = zonesAnalytics.filter(z => z.category === "Hazardous");
+      const moderateZones = zonesAnalytics.filter(z => z.category === "Moderate");
+      const safeZones = zonesAnalytics.filter(z => z.category === "Safe");
+      
+      const avgAqi = (zonesAnalytics.reduce((s, z) => s + z.aqi, 0) / zonesAnalytics.length) * (days === 7 ? 1 : 0.98);
+      document.getElementById('avgAqi').innerText = Math.round(avgAqi);
+      document.getElementById('hazardousHours').innerText = Math.round(hazardousZones.length * 24 * (days/7) * 0.8);
+      
+      const peakVal = Math.max(...zonesAnalytics.map(z => z.aqi));
+      document.getElementById('peakAqi').innerText = peakVal;
+      
+      // Update zone ranking list
+      const sorted = [...zonesAnalytics].sort((a,b) => b.aqi - a.aqi);
+      const rankList = document.getElementById('zoneRankList');
+      rankList.innerHTML = sorted.slice(0, 6).map((zone, idx) => `
+        <div class="zone-rank-item">
+          <span><span class="rank-number">${idx+1}</span> ${zone.name}</span>
+          <span>AQI ${zone.aqi} <div class="pollution-bar"><div class="bar-fill" style="width: ${Math.min(100, zone.aqi/4.5)}%"></div></div></span>
+        </div>
+      `).join('');
+      
+      // Update hotspot trends
+      const hotspotDiv = document.getElementById('hotspotTrends');
+      hotspotDiv.innerHTML = hazardousZones.map(zone => `
+        <div class="zone-rank-item">
+          <span>${zone.name}</span>
+          <span class="${zone.trend.includes('+') ? 'trend-up' : 'trend-down'}">${zone.trend} weekly</span>
+        </div>
+      `).join('');
+      
+      // Update table
+      const tableBody = document.getElementById('tableBody');
+      tableBody.innerHTML = zonesAnalytics.map(zone => `
+        <tr>
+          <td><strong>${zone.name}</strong></td>
+          <td class="${zone.aqi > 250 ? 'severity-high' : zone.aqi > 100 ? 'severity-mid' : ''}">${zone.aqi}</td>
+          <td>${zone.visibility} km</td>
+          <td class="${zone.trend.includes('+') ? 'trend-up' : 'trend-down'}">${zone.trend}</td>
+          <td>${zone.peakHour || '14:00'}</td>
+        </tr>
+      `).join('');
+      
+      // Update charts
+      updateCharts(range, days);
+    }
+    
+    function updateCharts(range, days) {
+      // Trend chart data - simulate 7 days of avg AQI
+      const trendLabels = range === "7" ? ['Mar 21', 'Mar 22', 'Mar 23', 'Mar 24', 'Mar 25', 'Mar 26', 'Mar 27'] :
+                         range === "30" ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] :
+                         ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+      
+      let trendData;
+      if (range === "7") trendData = [162, 168, 175, 182, 179, 185, 187];
+      else if (range === "30") trendData = [165, 172, 180, 178];
+      else trendData = [145, 152, 168, 175, 182, 179];
+      
+      if (trendChart) {
+        trendChart.data.labels = trendLabels;
+        trendChart.data.datasets[0].data = trendData;
+        trendChart.update();
+      }
+      
+      // Distribution chart
+      const hazardousCount = zonesAnalytics.filter(z => z.category === "Hazardous").length;
+      const moderateCount = zonesAnalytics.filter(z => z.category === "Moderate").length;
+      const safeCount = zonesAnalytics.filter(z => z.category === "Safe").length;
+      if (distributionChart) {
+        distributionChart.data.datasets[0].data = [hazardousCount, moderateCount, safeCount];
+        distributionChart.update();
+      }
+      
+      // Hourly pattern chart
+      const hourlyData = [85, 92, 88, 95, 110, 145, 178, 195, 182, 165, 142, 128];
+      if (hourlyChart) {
+        hourlyChart.data.datasets[0].data = hourlyData;
+        hourlyChart.update();
+      }
+      
+      // Correlation chart (zone types)
+      if (correlationChart) {
+        const industrialAvg = Math.round(zonesAnalytics.filter(z => z.name.includes("Industrial") || z.name.includes("Vihar") || z.name.includes("Bagh")).reduce((s,z) => s + z.aqi, 0) / 4);
+        const residentialAvg = Math.round(zonesAnalytics.filter(z => !z.name.includes("Industrial") && !z.name.includes("Vihar") && !z.name.includes("Bagh") && z.category !== "Hazardous").reduce((s,z) => s + z.aqi, 0) / 6);
+        correlationChart.data.datasets[0].data = [industrialAvg, residentialAvg];
+        correlationChart.update();
+      }
+    }
+    
+    function initCharts() {
+      const ctxTrend = document.getElementById('trendChart').getContext('2d');
+      const ctxDist = document.getElementById('distributionChart').getContext('2d');
+      const ctxHourly = document.getElementById('hourlyChart').getContext('2d');
+      const ctxCorr = document.getElementById('correlationChart').getContext('2d');
+      
+      trendChart = new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+          labels: ['Mar 21', 'Mar 22', 'Mar 23', 'Mar 24', 'Mar 25', 'Mar 26', 'Mar 27'],
+          datasets: [{ label: 'Visual AQI (Avg)', data: [162, 168, 175, 182, 179, 185, 187], borderColor: '#6fcf97', backgroundColor: 'rgba(111,207,151,0.05)', tension: 0.3, fill: true, pointBackgroundColor: '#6fcf97' }]
+        },
+        options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#b9c7d4' } } }, scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } } }
+      });
+      
+      distributionChart = new Chart(ctxDist, {
+        type: 'doughnut',
+        data: { labels: ['Hazardous', 'Moderate', 'Safe'], datasets: [{ data: [4, 4, 3], backgroundColor: ['#b91c1c', '#d97706', '#2b6e3c'], borderWidth: 0 }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#b9c7d4' } } } }
+      });
+      
+      hourlyChart = new Chart(ctxHourly, {
+        type: 'bar',
+        data: {
+          labels: ['6AM', '8AM', '10AM', '12PM', '2PM', '4PM', '6PM', '8PM', '10PM', '12AM'],
+          datasets: [{ label: 'Visual AQI', data: [85, 92, 88, 95, 110, 145, 178, 195, 182, 165], backgroundColor: '#6fcf97', borderRadius: 4 }]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#b9c7d4' } } }, scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } } }
+      });
+      
+      correlationChart = new Chart(ctxCorr, {
+        type: 'bar',
+        data: {
+          labels: ['Industrial Zones', 'Residential Zones'],
+          datasets: [{ label: 'Avg Visual AQI', data: [320, 115], backgroundColor: ['#b91c1c', '#d97706'], borderRadius: 6 }]
+        },
+        options: { responsive: true, plugins: { legend: { labels: { color: '#b9c7d4' } } }, scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } } }
+      });
+    }
+    
+    // Date range button handlers
+    function setupRangeButtons() {
+      const btns = document.querySelectorAll('.range-btn');
+      btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          btns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const range = btn.getAttribute('data-range');
+          currentRange = range;
+          updateAnalytics(range);
+        });
+      });
+      
+      document.getElementById('applyDateBtn').addEventListener('click', () => {
+        const start = document.getElementById('startDate').value;
+        const end = document.getElementById('endDate').value;
+        alert(`Custom range applied: ${start} to ${end}\nAnalytics updated with custom date filter.`);
+        updateAnalytics(currentRange);
+      });
+    }
+    
+    function setupNavigation() {
+      const navLinks = document.querySelectorAll('.nav-items a');
+      navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const page = link.getAttribute('data-page');
+          if (page === 'dashboard') {
+            window.location.href = 'index.html';
+          } else if (page === 'analytics') {
+            // already here
+          } else {
+            alert(`AERIS ${page.toUpperCase()} module — Advanced environmental intelligence dashboard coming soon.`);
+          }
+        });
+      });
+      
+      document.getElementById('adminLoginBtn').addEventListener('click', () => {
+        alert("AERIS ADMIN CONSOLE\n\n• Advanced analytics export\n• Zone configuration\n• AI model calibration\n• Policy simulation engine");
+      });
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      initCharts();
+      updateAnalytics("7");
+      setupRangeButtons();
+      setupNavigation();
+    });
+  </script>
+</body>
+</html>
+```

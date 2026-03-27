@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>AERIS | Policy Tools – Command & Control Center</title>
+  <!-- Chart.js for visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+      background: #0a0c12;
+      color: #e8edf2;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    .navbar {
+      background: rgba(15, 20, 30, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(111, 207, 151, 0.25);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #6fcf97;
+    }
+
+    .logo-accent {
+      font-size: 0.7rem;
+      background: rgba(111, 207, 151, 0.15);
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      color: #9bdfb3;
+    }
+
+    .nav-items {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .nav-items a {
+      color: #b9c7d4;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+
+    .nav-items a:hover, .nav-items a.active {
+      color: #6fcf97;
+    }
+
+    .admin-btn {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      padding: 0.4rem 1.2rem;
+      border-radius: 6px;
+      color: #6fcf97;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.85rem;
+    }
+
+    .admin-btn:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    /* Main Container */
+    .policy-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 1.8rem 2rem;
+    }
+
+    .page-header {
+      margin-bottom: 1.8rem;
+    }
+
+    .page-title {
+      font-size: 1.8rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #f0f4f9;
+    }
+
+    .page-subtitle {
+      color: #8e9eae;
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      background: linear-gradient(135deg, #2d1a1a 0%, #1a1a2a 100%);
+      border-left: 4px solid #f97316;
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .alert-title {
+      font-weight: 600;
+      color: #f97316;
+    }
+
+    .alert-action {
+      background: #f97316;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* Stats Row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .stat-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #8e9eae;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #6fcf97;
+      margin-top: 0.3rem;
+    }
+
+    .stat-trend {
+      font-size: 0.7rem;
+      margin-top: 0.2rem;
+    }
+
+    /* Intervention Grid */
+    .intervention-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .intervention-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+      transition: 0.2s;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #9bdfb3;
+    }
+
+    .badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .badge-emergency {
+      background: #b91c1c;
+      color: white;
+    }
+
+    .badge-active {
+      background: #2b6e3c;
+      color: white;
+    }
+
+    .badge-planned {
+      background: #d97706;
+      color: #1e1e2a;
+    }
+
+    .intervention-desc {
+      font-size: 0.85rem;
+      color: #b9c7d4;
+      margin-bottom: 1rem;
+      line-height: 1.4;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #1f262e;
+      font-size: 0.8rem;
+    }
+
+    .impact-positive {
+      color: #6fcf97;
+    }
+
+    .impact-negative {
+      color: #f87171;
+    }
+
+    button {
+      background: #1f3b2c;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.8rem;
+      width: 100%;
+      margin-top: 0.8rem;
+    }
+
+    button:hover {
+      background: #2e7d5e;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #6fcf97;
+      color: #6fcf97;
+    }
+
+    .btn-outline:hover {
+      background: #6fcf97;
+      color: #0a0c12;
+    }
+
+    /* Charts Section */
+    .charts-section {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .chart-card {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+    }
+
+    canvas {
+      max-height: 260px;
+      width: 100%;
+    }
+
+    /* Zone Table */
+    .zone-table-wrapper {
+      background: #11161f;
+      border: 1px solid #29323e;
+      border-radius: 16px;
+      padding: 1.2rem;
+      overflow-x: auto;
+    }
+
+    .zone-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .zone-table th, .zone-table td {
+      padding: 0.8rem 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid #1f262e;
+    }
+
+    .zone-table th {
+      color: #9bdfb3;
+      font-weight: 500;
+    }
+
+    .severity-critical {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    .action-select {
+      background: #1a212c;
+      border: 1px solid #2a3440;
+      padding: 0.3rem 0.5rem;
+      border-radius: 4px;
+      color: #e8edf2;
+      font-size: 0.75rem;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 0.7rem;
+      color: #5e6f82;
+      border-top: 1px solid #1f2a32;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .policy-container {
+        padding: 1rem;
+      }
+      .navbar {
+        padding: 0.8rem 1rem;
+      }
+      .nav-items {
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="logo-section">
+      <div class="logo">AERIS</div>
+      <div class="logo-accent">POLICY COMMAND</div>
+    </div>
+    <div class="nav-items">
+      <a href="#" data-page="dashboard">DASHBOARD</a>
+      <a href="#" data-page="analytics">ANALYTICS</a>
+      <a href="#" data-page="camera">CAMERA NETWORK</a>
+      <a href="#" data-page="policy" class="active">POLICY TOOLS</a>
+      <div class="admin-btn" id="adminLoginBtn">ADMIN ACCESS</div>
+    </div>
+  </div>
+
+  <div class="policy-container">
+    <div class="page-header">
+      <div class="page-title">Policy Tools & Command Center</div>
+      <div class="page-subtitle">Intervention Planning · Impact Simulation · Regulatory Compliance · Emergency Response</div>
+    </div>
+
+    <!-- Active Emergency Alert -->
+    <div class="alert-banner" id="emergencyBanner">
+      <div>
+        <span class="alert-title">⚠️ ACTIVE RED ALERT</span><br>
+        <span style="font-size: 0.8rem;">4 zones in Hazardous category · Emergency protocols recommended</span>
+      </div>
+      <button class="alert-action" id="emergencyResponseBtn">ACTIVATE EMERGENCY PROTOCOL</button>
+    </div>
+
+    <!-- Key Policy Metrics -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">ZONES UNDER INTERVENTION</div>
+        <div class="stat-value" id="activeInterventions">8</div>
+        <div class="stat-trend">+3 this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">EST. AQI REDUCTION</div>
+        <div class="stat-value" id="estimatedReduction">18.4%</div>
+        <div class="stat-trend">from active measures</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">COMPLIANCE RATE</div>
+        <div class="stat-value" id="complianceRate">76%</div>
+        <div class="stat-trend">+5.2% vs last month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">PUBLIC ADVISORIES</div>
+        <div class="stat-value" id="advisoriesCount">14</div>
+        <div class="stat-trend">Issued this week</div>
+      </div>
+    </div>
+
+    <!-- Intervention Planning Cards -->
+    <div class="intervention-grid">
+      <div class="intervention-card">
+        <div class="card-header">
+          <div class="card-title">Water Sprinkling Campaign</div>
+          <div class="badge badge-active">ACTIVE</div>
+        </div>
+        <div class="intervention-desc">High-pressure water sprinklers deployed in high-traffic corridors to suppress particulate matter.</div>
+        <div class="metric-row"><span>Coverage</span><span>Anand Vihar, Okhla, Karol Bagh</span></div>
+        <div class="metric-row"><span>Estimated Impact</span><span class="impact-positive">-12% AQI</span></div>
+        <div class="metric-row"><span>Status</span><span>Operational · 8 units active</span></div>
+        <button id="expandSprinklerBtn" class="btn-outline">Expand Coverage</button>
+      </div>
+
+      <div class="intervention-card">
+        <div class="card-header">
+          <div class="card-title">Traffic Diversion Protocol</div>
+          <div class="badge badge-active">ACTIVE</div>
+        </div>
+        <div class="intervention-desc">Dynamic traffic rerouting during peak hours to reduce congestion and vehicular emissions.</div>
+        <div class="metric-row"><span>Affected Zones</span><span>CP, Karol Bagh, Chandni Chowk</span></div>
+        <div class="metric-row"><span>Estimated Impact</span><span class="impact-positive">-8% AQI</span></div>
+        <div class="metric-row"><span>Compliance</span><span>83% of vehicles rerouted</span></div>
+        <button id="adjustTrafficBtn" class="btn-outline">Adjust Parameters</button>
+      </div>
+
+      <div class="intervention-card">
+        <div class="card-header">
+          <div class="card-title">Construction Moratorium</div>
+          <div class="badge badge-emergency">EMERGENCY</div>
+        </div>
+        <div class="intervention-desc">Temporary halt on construction and demolition activities in hazardous zones.</div>
+        <div class="metric-row"><span>Affected Sites</span><span>18 construction sites</span></div>
+        <div class="metric-row"><span>Estimated Impact</span><span class="impact-positive">-15% AQI</span></div>
+        <div class="metric-row"><span>Enforcement</span><span>92% compliance</span></div>
+        <button id="enforceMoratoriumBtn">Enforce Strict Compliance</button>
+      </div>
+    </div>
+
+    <!-- Impact Simulation & Charts -->
+    <div class="charts-section">
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Intervention Impact Simulation</div>
+          <div class="badge badge-planned">PREDICTIVE MODEL</div>
+        </div>
+        <canvas id="impactChart"></canvas>
+        <div style="margin-top: 0.8rem;">
+          <div class="metric-row"><span>Baseline AQI (no action)</span><span id="baselineAqi">187</span></div>
+          <div class="metric-row"><span>With Current Interventions</span><span id="currentImpact">162</span></div>
+          <div class="metric-row"><span>Additional Reduction Potential</span><span id="additionalPotential">-12%</span></div>
+        </div>
+        <button id="runSimulationBtn">Run New Simulation</button>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-header">
+          <div class="card-title">Policy Effectiveness Trend</div>
+          <div class="badge badge-planned">6 MONTH TREND</div>
+        </div>
+        <canvas id="effectivenessChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Zone-wise Intervention Planner -->
+    <div class="zone-table-wrapper">
+      <div class="card-header" style="margin-bottom: 1rem;">
+        <div class="card-title">Zone-Wide Intervention Planner</div>
+        <div><button id="applyBatchActions" class="btn-outline" style="width: auto; margin: 0;">Apply Batch Actions</button></div>
+      </div>
+      <table class="zone-table" id="zoneInterventionTable">
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>Current AQI</th>
+            <th>Severity</th>
+            <th>Recommended Actions</th>
+            <th>Priority</th>
+            <th>Apply</th>
+          </tr>
+        </thead>
+        <tbody id="zoneTableBody">
+          <!-- Dynamic content -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Regulatory Compliance Tracker -->
+    <div class="intervention-grid" style="margin-top: 1.5rem;">
+      <div class="intervention-card">
+        <div class="card-header">
+          <div class="card-title">Regulatory Compliance Dashboard</div>
+          <div class="badge badge-planned">GRADED RESPONSE</div>
+        </div>
+        <div class="metric-row"><span>GRAP Stage III Compliance</span><span>87%</span></div>
+        <div class="metric-row"><span>Industrial Emission Norms</span><span>79%</span></div>
+        <div class="metric-row"><span>Vehicle PUC Compliance</span><span>68%</span></div>
+        <div class="metric-row"><span>Construction Dust Control</span><span>72%</span></div>
+        <button id="viewComplianceReport">View Detailed Report</button>
+      </div>
+
+      <div class="intervention-card">
+        <div class="card-header">
+          <div class="card-title">Public Advisory System</div>
+          <div class="badge badge-active">ACTIVE</div>
+        </div>
+        <div class="intervention-desc">Automated health advisories based on real-time zone classification.</div>
+        <div class="metric-row"><span>Advisories Sent (24h)</span><span>142,000+</span></div>
+        <div class="metric-row"><span>Open Rate</span><span>64%</span></div>
+        <div class="metric-row"><span>Feedback Score</span><span>4.2/5</span></div>
+        <button id="draftAdvisoryBtn">Draft New Advisory</button>
+      </div>
+    </div>
+
+    <div class="footer">
+      AERIS Policy Command Center · Data-driven environmental governance | GRAP-aligned interventions | Real-time compliance monitoring
+    </div>
+  </div>
+
+  <script>
+    // Zone data for intervention planner
+    const zoneInterventions = [
+      { name: "Anand Vihar", aqi: 401, severity: "Critical", priority: "Emergency", actions: ["Construction Halt", "Water Sprinkling", "Traffic Diversion"] },
+      { name: "Okhla Industrial", aqi: 312, severity: "Critical", priority: "High", actions: ["Industrial Emission Control", "Water Sprinkling"] },
+      { name: "Karol Bagh", aqi: 289, severity: "Critical", priority: "High", actions: ["Traffic Diversion", "Anti-Smog Guns"] },
+      { name: "Chandni Chowk", aqi: 278, severity: "Critical", priority: "High", actions: ["Traffic Diversion", "Public Advisory"] },
+      { name: "Connaught Place", aqi: 145, severity: "Moderate", priority: "Medium", actions: ["Public Advisory", "Increased Sweeping"] },
+      { name: "Rohini", aqi: 128, severity: "Moderate", priority: "Medium", actions: ["Increased Sweeping", "Emission Monitoring"] },
+      { name: "Mayur Vihar", aqi: 112, severity: "Moderate", priority: "Low", actions: ["Public Advisory", "Monitoring"] },
+      { name: "Dwarka", aqi: 48, severity: "Safe", priority: "Low", actions: ["Maintenance", "Monitoring"] }
+    ];
+
+    let impactChart, effectivenessChart;
+
+    function renderZoneTable() {
+      const tbody = document.getElementById('zoneTableBody');
+      tbody.innerHTML = zoneInterventions.map(zone => `
+        <tr>
+          <td><strong>${zone.name}</strong></td>
+          <td class="${zone.aqi > 250 ? 'severity-critical' : ''}">${zone.aqi}</td>
+          <td><span class="badge ${zone.severity === 'Critical' ? 'badge-emergency' : 'badge-planned'}">${zone.severity}</span></td>
+          <td>${zone.actions.slice(0,2).join(', ')}${zone.actions.length > 2 ? ' +' : ''}</td>
+          <td><span class="badge ${zone.priority === 'Emergency' ? 'badge-emergency' : zone.priority === 'High' ? 'badge-active' : 'badge-planned'}">${zone.priority}</span></td>
+          <td><select class="action-select" data-zone="${zone.name}">
+            <option value="">Select Action</option>
+            ${zone.actions.map(action => `<option value="${action}">${action}</option>`).join('')}
+          </select></td>
+        </tr>
+      `).join('');
+    }
+
+    function initCharts() {
+      const ctxImpact = document.getElementById('impactChart').getContext('2d');
+      const ctxEffect = document.getElementById('effectivenessChart').getContext('2d');
+
+      impactChart = new Chart(ctxImpact, {
+        type: 'bar',
+        data: {
+          labels: ['No Action', 'Current Interventions', 'Optimal Scenario'],
+          datasets: [{
+            label: 'AQI Level',
+            data: [187, 162, 138],
+            backgroundColor: ['#b91c1c', '#d97706', '#6fcf97'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { labels: { color: '#b9c7d4' } } },
+          scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } }
+        }
+      });
+
+      effectivenessChart = new Chart(ctxEffect, {
+        type: 'line',
+        data: {
+          labels: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+          datasets: [{
+            label: 'Avg AQI Reduction (%)',
+            data: [4.2, 7.8, 11.3, 14.5, 16.8, 18.4],
+            borderColor: '#6fcf97',
+            backgroundColor: 'rgba(111,207,151,0.05)',
+            tension: 0.3,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: '#b9c7d4' } } },
+          scales: { y: { grid: { color: '#1f2a32' }, ticks: { color: '#b9c7d4' } }, x: { ticks: { color: '#b9c7d4' } } }
+        }
+      });
+    }
+
+    function updateMetrics() {
+      const hazardousCount = zoneInterventions.filter(z => z.severity === "Critical").length;
+      const avgAqi = Math.round(zoneInterventions.reduce((s, z) => s + z.aqi, 0) / zoneInterventions.length);
+      document.getElementById('activeInterventions').innerText = hazardousCount + 4;
+      document.getElementById('estimatedReduction').innerText = "18.4%";
+      document.getElementById('complianceRate').innerText = "76%";
+      document.getElementById('advisoriesCount').innerText = 14;
+    }
+
+    function runSimulation() {
+      const randomReduction = Math.floor(Math.random() * 25) + 10;
+      const newBaseline = 187;
+      const newCurrent = Math.round(newBaseline * (1 - randomReduction / 100));
+      const newOptimal = Math.round(newCurrent * 0.85);
+      
+      if (impactChart) {
+        impactChart.data.datasets[0].data = [newBaseline, newCurrent, newOptimal];
+        impactChart.update();
+      }
+      
+      document.getElementById('baselineAqi').innerText = newBaseline;
+      document.getElementById('currentImpact').innerText = newCurrent;
+      document.getElementById('additionalPotential').innerText = `-${Math.round((newCurrent - newOptimal) / newCurrent * 100)}%`;
+      
+      alert(`Simulation complete\nEstimated AQI reduction: ${randomReduction}%\nProjected impact with enhanced measures: AQI ${newOptimal}`);
+    }
+
+    function activateEmergencyProtocol() {
+      const result = confirm("ACTIVATE EMERGENCY RESPONSE PROTOCOL\n\nThis will:\n• Halt all construction in hazardous zones\n• Deploy all anti-smog resources\n• Issue red alert notifications to 2.4M residents\n• Activate emergency control room\n\nProceed?");
+      if (result) {
+        alert("EMERGENCY PROTOCOL ACTIVATED\n\n• 18 construction sites halted\n• 45 anti-smog guns deployed\n• Red alert issued to all hazardous zones\n• Emergency response team mobilized");
+        document.getElementById('emergencyBanner').style.borderLeftColor = "#b91c1c";
+      }
+    }
+
+    function expandSprinkler() {
+      alert("Water Sprinkling Expansion Plan\n\nTarget Zones: Anand Vihar, Okhla, Karol Bagh, Chandni Chowk\nAdditional Units Required: 12\nEstimated Budget: ₹2.4 Cr\nEstimated AQI Impact: -8%");
+    }
+
+    function adjustTraffic() {
+      alert("Traffic Diversion Parameter Adjustment\n\nCurrent Zones: CP, Karol Bagh, Chandni Chowk\nProposed Expansion: Rohini, Mayur Vihar\nEstimated congestion reduction: 22%\nAQI Impact: -5%");
+    }
+
+    function enforceMoratorium() {
+      alert("Construction Moratorium Enforcement\n\n• Inspecting 18 sites\n• Penalties issued to 3 non-compliant sites\n• Compliance improved to 94%\n• Extended to adjacent zones");
+    }
+
+    function applyBatchActions() {
+      const selects = document.querySelectorAll('.action-select');
+      let actionsApplied = 0;
+      selects.forEach(select => {
+        if (select.value) {
+          actionsApplied++;
+          select.value = '';
+        }
+      });
+      alert(`Batch actions applied to ${actionsApplied} zones.\nIntervention plans updated in command system.`);
+    }
+
+    function viewComplianceReport() {
+      alert("GRADED RESPONSE ACTION PLAN (GRAP) COMPLIANCE REPORT\n\nStage III Compliance: 87%\n• Construction ban compliance: 92%\n• Industrial shutdowns: 78%\n\nStage II Compliance: 91%\n• Diesel generator restrictions: 84%\n\nRecommendations:\n• Enhanced monitoring in Okhla cluster\n• Increase public transport frequency");
+    }
+
+    function draftAdvisory() {
+      const advisory = prompt("Draft New Public Advisory:", "Air quality is expected to deteriorate further. Citizens are advised to wear masks and limit outdoor activities.");
+      if (advisory) {
+        alert(`Advisory drafted and sent for approval:\n\n"${advisory}"\n\nWill be sent to 2.4M subscribers upon approval.`);
+      }
+    }
+
+    function setupEventListeners() {
+      document.getElementById('emergencyResponseBtn').addEventListener('click', activateEmergencyProtocol);
+      document.getElementById('expandSprinklerBtn').addEventListener('click', expandSprinkler);
+      document.getElementById('adjustTrafficBtn').addEventListener('click', adjustTraffic);
+      document.getElementById('enforceMoratoriumBtn').addEventListener('click', enforceMoratorium);
+      document.getElementById('runSimulationBtn').addEventListener('click', runSimulation);
+      document.getElementById('applyBatchActions').addEventListener('click', applyBatchActions);
+      document.getElementById('viewComplianceReport').addEventListener('click', viewComplianceReport);
+      document.getElementById('draftAdvisoryBtn').addEventListener('click', draftAdvisory);
+    }
+
+    function setupNavigation() {
+      const navLinks = document.querySelectorAll('.nav-items a');
+      navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const page = link.getAttribute('data-page');
+          if (page === 'dashboard') window.location.href = 'index.html';
+          else if (page === 'analytics') window.location.href = 'analytics.html';
+          else if (page === 'camera') window.location.href = 'camera.html';
+          else if (page === 'policy') { /* already here */ }
+          else alert(`AERIS ${page.toUpperCase()} module — Coming soon.`);
+        });
+      });
+      document.getElementById('adminLoginBtn').addEventListener('click', () => {
+        alert("AERIS ADMIN CONSOLE — POLICY MODULE\n\n• Intervention budget allocation\n• Compliance enforcement dashboard\n• Policy impact simulator (advanced)\n• GRAP compliance tracker\n• Emergency protocol configuration");
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderZoneTable();
+      initCharts();
+      updateMetrics();
+      setupEventListeners();
+      setupNavigation();
+    });
+  </script>
+</body>
+</html>
